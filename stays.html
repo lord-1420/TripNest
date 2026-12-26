@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stays · TripNest</title>
+  <meta name="description" content="Compare indicative nightly rates in Ghana cedis across hotels, hostels, and apartments." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-page="stays">
+  <a href="#main" class="skip-link">Skip to content</a>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <header class="page-header">
+      <div class="shell page-header-inner">
+        <p class="eyebrow">Places to stay</p>
+        <h1 class="display-lg">Stays across Ghana</h1>
+        <p class="lede">
+          Indicative nightly rates in Ghana cedis across hotels, hostels, and apartments. You contact the provider directly.
+        </p>
+      </div>
+    </header>
+
+    <section class="section-sm">
+      <div class="shell">
+        <div class="filter-bar cols-6">
+          <div>
+            <label class="field-label" for="stay-q">Search</label>
+            <input id="stay-q" type="search" class="field" placeholder="Name, area or amenity…" />
+          </div>
+          <div>
+            <label class="field-label" for="stay-region">Region</label>
+            <select id="stay-region" class="field"><option value="">All regions</option></select>
+          </div>
+          <div>
+            <label class="field-label" for="stay-dest">Destination</label>
+            <select id="stay-dest" class="field"><option value="">All destinations</option></select>
+          </div>
+          <div>
+            <label class="field-label" for="stay-min">Min GH₵ / night</label>
+            <input id="stay-min" type="number" min="0" step="10" inputmode="numeric" class="field" placeholder="0" />
+          </div>
+          <div>
+            <label class="field-label" for="stay-max">Max GH₵ / night</label>
+            <input id="stay-max" type="number" min="0" step="10" inputmode="numeric" class="field" placeholder="Any" />
+          </div>
+          <div>
+            <label class="field-label" for="stay-sort">Sort</label>
+            <select id="stay-sort" class="field">
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="stay-type-pills" class="filter-pills"></div>
+
+        <div class="results-meta">
+          <p id="stay-results-meta" role="status" tabindex="-1"></p>
+          <button type="button" id="stay-clear" class="btn btn-outline btn-xs">Clear filters</button>
+        </div>
+
+        <div id="stay-grid" class="grid-3"></div>
+        <nav id="stay-pagination" class="pagination" aria-label="Pages"></nav>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/catalog.js"></script>
+</body>
+</html>

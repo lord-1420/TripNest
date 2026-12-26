@@ -6,22 +6,22 @@ switch ($_GET['action'] ?? '') {
     case 'me':
         require_method('GET');
         $user = current_user();
-        send(['user' => $user ? public_user($user) : null]);
+        send(['user' => $user ? public_user($user) : null, 'csrfToken' => csrf_token()]);
 
     case 'register':
         $user = register_user(body());
         open_session_for($user);
-        send(['user' => public_user($user)], 201);
+        send(['user' => public_user($user), 'csrfToken' => csrf_token()], 201);
 
     case 'login':
         $user = login_user(body());
         open_session_for($user);
-        send(['user' => public_user($user)]);
+        send(['user' => public_user($user), 'csrfToken' => csrf_token()]);
 
     case 'logout':
         body();
         logout_user();
-        send();
+        send(['csrfToken' => csrf_token()]);
 
     case 'update_profile':
         $in = body();
@@ -43,7 +43,7 @@ switch ($_GET['action'] ?? '') {
         $hash = password_hash(check_new_password($in['newPassword'] ?? ''), PASSWORD_DEFAULT);
         query('UPDATE users SET password_hash = ? WHERE id = ?', [$hash, $user['id']]);
         open_session_for(['password_hash' => $hash] + $user);
-        send();
+        send(['csrfToken' => csrf_token()]);
 
     default:
         fail('Unknown action.', 404);

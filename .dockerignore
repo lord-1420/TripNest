@@ -1,0 +1,15 @@
+# Not needed in the image, or secret
+.git
+.github
+.gitignore
+.gitattributes
+.dockerignore
+.env
+.env.*
+Dockerfile
+docker-compose.yml
+config/config.php
+docs
+tests
+README.md
+**/*.log

@@ -1,5 +1,6 @@
 -- TripNest tables. Create an empty database called "tripnest" first,
--- then import this file, then import seed.sql for the demo data.
+-- then import this file, then import seed.sql for the demo data
+-- (or seed-production.sql on a real website).
 SET NAMES utf8mb4;
 
 CREATE TABLE users (
@@ -126,6 +127,7 @@ CREATE TABLE accommodations (
   image           VARCHAR(255) NULL,
   image_kind      VARCHAR(30) NOT NULL DEFAULT 'AREA_ILLUSTRATION',
   status          ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  reviewer_note   VARCHAR(500) NULL, -- why an admin rejected the listing
   published       TINYINT(1) NOT NULL DEFAULT 1,
   content_status  ENUM('SEED','VERIFIED') NOT NULL DEFAULT 'SEED',
   created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -142,18 +144,21 @@ CREATE TABLE accommodation_amenities (
   FOREIGN KEY (amenity_id) REFERENCES amenities(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Each row saves either one destination or one attraction
+-- Each row saves one destination, one attraction or one stay
 CREATE TABLE saved_places (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id        INT UNSIGNED NOT NULL,
   destination_id INT UNSIGNED NULL,
   attraction_id  INT UNSIGNED NULL,
+  accommodation_id INT UNSIGNED NULL,
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, destination_id),
   UNIQUE (user_id, attraction_id),
+  UNIQUE (user_id, accommodation_id),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (destination_id) REFERENCES destinations(id) ON DELETE CASCADE,
-  FOREIGN KEY (attraction_id) REFERENCES attractions(id) ON DELETE CASCADE
+  FOREIGN KEY (attraction_id) REFERENCES attractions(id) ON DELETE CASCADE,
+  FOREIGN KEY (accommodation_id) REFERENCES accommodations(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE trips (
@@ -176,6 +181,7 @@ CREATE TABLE itinerary_entries (
   entry_date     DATE NOT NULL,
   start_time     TIME NULL,
   title          VARCHAR(150) NOT NULL,
+  category       ENUM('ACCOMMODATION','FOOD','TRANSPORT','ACTIVITIES','OTHER') NOT NULL DEFAULT 'OTHER',
   attraction_id  INT UNSIGNED NULL,
   notes          TEXT NULL,
   estimated_cost DECIMAL(10,2) NOT NULL DEFAULT 0,

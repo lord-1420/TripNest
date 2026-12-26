@@ -47,9 +47,13 @@ switch ($_GET['action'] ?? '') {
                 fail("$key must be a valid phone number.");
             }
         }
+        // Without a picture of its own, a listing shows the destination's photo
+        $image = image_path($in, 'image');
+        $isAreaPhoto = whole_number($in, 'isAreaPhoto', 0, 1, 1) === 1 || $image === null;
         $values = [$name, $destination['id'], $type, $price, $description, text_or_null($in, 'address'),
                    text_or_null($in, 'area', 120) ?? $destination['name'], $destination['lat'], $destination['lng'],
-                   $phones['phone'], $phones['whatsapp'], email($in, 'email'), $destination['hero_image']];
+                   $phones['phone'], $phones['whatsapp'], email($in, 'email'), $image ?? $destination['hero_image'],
+                   $isAreaPhoto ? 'AREA_ILLUSTRATION' : 'PROPERTY_PHOTO'];
 
         $amenityIds = [];
         foreach (list_of($in, 'amenities') as $amenity) {
@@ -64,15 +68,17 @@ switch ($_GET['action'] ?? '') {
             query(
                 'UPDATE accommodations SET name = ?, destination_id = ?, type = ?, price_per_night = ?,
                     description = ?, address = ?, area = ?, lat = ?, lng = ?, phone = ?, whatsapp = ?, email = ?,
-                    image = ?, status = ? WHERE id = ?',
-                [...$values, $isAdmin ? $existing['status'] : 'PENDING', $id]
+                    image = ?, image_kind = ?, status = ?, reviewer_note = ? WHERE id = ?',
+                // A provider's edit goes back to the queue, so the old feedback no longer applies
+                [...$values, $isAdmin ? $existing['status'] : 'PENDING',
+                 $isAdmin ? $existing['reviewer_note'] : null, $id]
             );
             query('DELETE FROM accommodation_amenities WHERE accommodation_id = ?', [$id]);
         } else {
             query(
                 'INSERT INTO accommodations (name, destination_id, type, price_per_night, description, address,
-                    area, lat, lng, phone, whatsapp, email, image, provider_id, slug)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    area, lat, lng, phone, whatsapp, email, image, image_kind, provider_id, slug)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [...$values, $user['id'], unique_slug('accommodations', $name)]
             );
             $id = (int) db()->lastInsertId();

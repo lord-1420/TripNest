@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in · TripNest</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+</head>
+<body data-page="sign-in">
+  <div class="auth-split">
+    <!-- Left Drone Video Visual -->
+    <div class="auth-visual">
+      <div class="hero-bg-wrap" aria-hidden="true">
+        <video id="auth-bg-video" class="hero-video" data-src="assets/videos/accra-sign-in.mp4" poster="assets/videos/accra-sign-in.webp" muted playsinline preload="none"></video>
+        <div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,0.86) 0%,rgba(0,0,0,0.3) 55%,rgba(0,0,0,0.3) 100%)"></div>
+      </div>
+      <button type="button" id="auth-video-toggle" class="video-toggle-btn" style="position:absolute;right:3rem;top:3rem;z-index:10" aria-label="Pause background video"></button>
+      <div class="auth-visual-content">
+        <div id="auth-logo-light"></div>
+        <div>
+          <p class="auth-visual-quote">Keep the places you love in one place, then plan around them.</p>
+          <p class="mt-3" style="max-width:24rem;font-size:0.9rem;color:rgba(255,255,255,0.72)">
+            Save destinations and experiences, build a dated itinerary and track your budget in cedis.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sign-In Form -->
+    <main class="auth-form-pane">
+      <div class="auth-form-box">
+        <div id="auth-logo-dark" class="mb-4"></div>
+        <h1 class="display-md">Welcome back</h1>
+        <p class="text-sm text-muted mt-2">Sign in to access your saved places, trips and budgets.</p>
+
+        <form id="signin-form" class="form-stack mt-6" novalidate>
+          <p id="auth-notice" class="alert alert-info hidden"></p>
+          <div id="auth-error" class="alert alert-error hidden" role="alert" tabindex="-1"></div>
+          <div>
+            <label class="field-label" for="signin-email">Email</label>
+            <input id="signin-email" type="email" class="field" required autocomplete="email" placeholder="you@example.com" />
+          </div>
+          <div>
+            <label class="field-label" for="signin-password">Password</label>
+            <input id="signin-password" type="password" class="field" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block mt-2">Sign in</button>
+        </form>
+
+        <p class="text-sm text-muted mt-5" style="text-align:center">
+          New to TripNest? <a href="sign-up.html" id="auth-switch" class="link-underline">Create an account</a>
+        </p>
+
+        <!-- js/auth.js fills this in on localhost only -->
+        <div id="demo-box" class="demo-box hidden"></div>
+
+        <p class="text-xs text-muted mt-6" style="text-align:center">
+          <a href="index.html">← Back to TripNest</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# TripNest with its own MySQL 8 database.
+# First copy .env.example to .env and fill it in, then: docker compose up -d --build
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${TRIPNEST_DB_NAME:-tripnest}
+      MYSQL_USER: ${TRIPNEST_DB_USER:-tripnest}
+      MYSQL_PASSWORD: ${TRIPNEST_DB_PASS:?Set TRIPNEST_DB_PASS in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/mysql
+      # These run only once, when the database is still empty. No demo accounts.
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./database/seed-production.sql:/docker-entrypoint-initdb.d/2-seed.sql:ro
+    healthcheck:
+      # Signs in over the network, so it only passes once the import is finished
+      test: ["CMD-SHELL", 'mysql -h 127.0.0.1 -u"$$MYSQL_USER" -p"$$MYSQL_PASSWORD" "$$MYSQL_DATABASE" -e "SELECT 1"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    # No "ports": only the web service can reach the database
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TRIPNEST_DB_HOST: db
+      TRIPNEST_DB_PORT: 3306
+      TRIPNEST_DB_NAME: ${TRIPNEST_DB_NAME:-tripnest}
+      TRIPNEST_DB_USER: ${TRIPNEST_DB_USER:-tripnest}
+      TRIPNEST_DB_PASS: ${TRIPNEST_DB_PASS:?Set TRIPNEST_DB_PASS in .env}
+      TRIPNEST_TRUST_PROXY: ${TRIPNEST_TRUST_PROXY:-}
+    ports:
+      - "${TRIPNEST_WEB_PORT:-8080}:80"
+    volumes:
+      # Keeps visitors signed in when the website is updated
+      - sessions:/var/lib/php/sessions
+
+volumes:
+  db-data:
+  sessions:

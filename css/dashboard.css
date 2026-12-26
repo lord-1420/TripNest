@@ -1,0 +1,168 @@
+/* ==========================================================================
+   TripNest — Dashboard, sign-in and sign-up
+   Loaded after styles.css and uses its colours.
+   ========================================================================== */
+
+/* Forms */
+.form-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.form-stack .alert { margin-bottom: 0; }
+.form-stack .grid-2,
+.form-stack .grid-3 { gap: 1rem; align-items: start; }
+.form-field { min-width: 0; }
+.form-divider { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.form-title { font-family: var(--font-sans); font-size: 1rem; font-weight: 700; letter-spacing: 0; }
+.dash-form { max-width: 46rem; }
+.field-hint { margin-top: 0.35rem; font-size: 0.78rem; color: var(--muted); }
+.field[aria-invalid="true"] { border-color: var(--danger); }
+.field:disabled { background: var(--sand); color: var(--muted); }
+.field-sm { width: auto; min-height: 36px; padding: 0.3rem 0.6rem; font-size: 0.8rem; }
+.alert-info {
+  background: var(--color-mist-indigo, #ebf1f6);
+  color: var(--color-indigo, #2b547e);
+  border: 1px solid #c9d8e6;
+}
+
+.check-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.check-group .form-title { margin-bottom: 0.75rem; padding: 0; }
+.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 38px;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.check-row input { width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--color-terracotta, #b85032); }
+
+/* Shell */
+.dash-main:focus { outline: none; } /* only the script moves the focus here */
+.dash-loading { padding: 3rem 0; text-align: center; color: var(--muted); }
+.dash-sidebar { overflow-y: auto; }
+.dash-user-text { min-width: 0; }
+.dash-user-text p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-avatar { width: 36px; height: 36px; flex-shrink: 0; font-size: 0.74rem; }
+.dash-heading { min-width: 0; max-width: 44rem; overflow-wrap: anywhere; }
+.dash-top { align-items: start; }
+.dash-search { max-width: 24rem; }
+.stat-card-val { overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .stat-grid .stat-card { padding: 0.9rem; }
+  .stat-grid .stat-card-val { font-size: 1.3rem; }
+}
+
+/* Lists */
+.row-thumb {
+  width: 84px;
+  height: 62px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--sand);
+}
+.row-text { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.row-chips { margin-bottom: 0.35rem; }
+.chip-pending { background: var(--color-mist-indigo, #ebf1f6); color: var(--color-indigo, #2b547e); border-color: #c9d8e6; }
+.row-actions { align-items: center; }
+.data-list-row:has(.row-details) { align-items: flex-start; }
+.review-note {
+  border-left: 3px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 0.55rem 0.8rem;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+.row-details { font-size: 0.84rem; }
+.row-details summary { cursor: pointer; font-weight: 600; color: var(--color-indigo, #2b547e); }
+.row-details dl { display: grid; gap: 0.3rem; margin-top: 0.6rem; }
+.row-details dl div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.5rem; }
+.row-details dt { color: var(--muted); }
+.row-details dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .row-actions { width: 100%; }
+}
+
+/* Trips */
+.trip-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.trip-card-photo { position: relative; height: 140px; background: var(--sand); }
+.trip-card-photo img { width: 100%; height: 100%; object-fit: cover; }
+.trip-card-body { flex: 1; display: flex; flex-direction: column; padding: 1.15rem; overflow-wrap: anywhere; }
+.trip-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding-top: 0.9rem;
+}
+.trip-notes {
+  max-width: 44rem;
+  border-left: 3px solid var(--color-terracotta, #b85032);
+  padding-left: 0.9rem;
+  font-size: 0.9rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.trip-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+@media (min-width: 1100px) {
+  .trip-layout { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+}
+.day-group + .day-group { margin-top: 1.25rem; }
+.day-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  border-radius: 8px;
+  background: var(--color-mist-indigo, #ebf1f6);
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.day-group.is-outside .day-head { background: var(--danger-soft); color: var(--danger); }
+.stop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem 0.9rem;
+  padding: 0.85rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.stop:last-child { border-bottom: 0; }
+.stop-time { width: 4.2rem; padding-top: 0.1rem; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.stop-text { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+
+/* Budget */
+.budget-total { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; color: var(--ink); }
+.budget-bar { gap: 2px; }
+.cat-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.2rem; }
+.cat-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+.cat-table th,
+.cat-table td { padding: 0.45rem 0; border-bottom: 1px solid var(--line); text-align: right; font-weight: 500; }
+.cat-table th:first-child { text-align: left; }
+.cat-table thead th { font-size: 0.74rem; color: var(--muted); }
+.cat-table tfoot th,
+.cat-table tfoot td { border-bottom: 0; font-weight: 700; }
+
+/* Dialog */
+.dash-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  color: inherit;
+  padding: 1.5rem;
+}
+.dash-dialog::backdrop { background: rgba(20, 27, 34, 0.55); }
+.dash-dialog h2 { overflow-wrap: anywhere; }
