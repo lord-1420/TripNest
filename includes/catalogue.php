@@ -1,6 +1,7 @@
 <?php
 // Reads destinations, attractions and accommodation from the database.
 // Public pages and the admin area share these functions.
+// Give $paging (see read_paging) to get one page; it is filled in with the totals.
 
 function split_list(?string $value): array
 {
@@ -12,7 +13,7 @@ function to_float(mixed $value): ?float
     return $value === null ? null : (float) $value;
 }
 
-function find_destinations(array $f = [], bool $includeHidden = false): array
+function find_destinations(array $f = [], bool $includeHidden = false, ?array &$paging = null): array
 {
     $where = $includeHidden ? ['1 = 1'] : ['d.published = 1'];
     $params = [];
@@ -51,10 +52,12 @@ function find_destinations(array $f = [], bool $includeHidden = false): array
         array_push($params, like($f['q']), like($f['q']));
     }
     $order = match ($f['sort'] ?? '') {
-        'az' => 'd.name',
-        'region' => 'd.region, d.name',
-        default => 'd.featured DESC, d.sort, d.name',
+        'az' => 'd.name, d.id', // the id keeps equal names in the same order on every page
+        'region' => 'd.region, d.name, d.id',
+        default => 'd.featured DESC, d.sort, d.name, d.id',
     };
+    $from = 'destinations d WHERE ' . implode(' AND ', $where);
+    $limit = limit_sql($paging, $from, $params);
 
     $rows = query(
         "SELECT d.*,
@@ -65,7 +68,7 @@ function find_destinations(array $f = [], bool $includeHidden = false): array
             (SELECT COUNT(*) FROM attractions a WHERE a.destination_id = d.id AND a.published = 1) AS attraction_count,
             (SELECT COUNT(*) FROM accommodations s WHERE s.destination_id = d.id
                 AND s.published = 1 AND s.status = 'APPROVED') AS stay_count
-         FROM destinations d WHERE " . implode(' AND ', $where) . " ORDER BY $order",
+         FROM $from ORDER BY $order$limit",
         $params
     )->fetchAll();
 
@@ -81,7 +84,7 @@ function find_destinations(array $f = [], bool $includeHidden = false): array
     return $rows;
 }
 
-function find_attractions(array $f = [], bool $includeHidden = false): array
+function find_attractions(array $f = [], bool $includeHidden = false, ?array &$paging = null): array
 {
     $where = $includeHidden ? ['1 = 1'] : ['a.published = 1'];
     $params = [];
@@ -121,13 +124,14 @@ function find_attractions(array $f = [], bool $includeHidden = false): array
 
     // A hidden destination's name must not leak through its attractions
     $join = $includeHidden ? '' : ' AND d.published = 1';
+    $from = "attractions a LEFT JOIN destinations d ON d.id = a.destination_id$join WHERE " . implode(' AND ', $where);
+    $limit = limit_sql($paging, $from, $params);
     $rows = query(
         "SELECT a.*, d.name AS destination_name, d.slug AS destination_slug,
             (SELECT GROUP_CONCAT(c.slug ORDER BY c.sort) FROM attraction_categories x
                 JOIN categories c ON c.id = x.category_id WHERE x.attraction_id = a.id) AS categories
-         FROM attractions a LEFT JOIN destinations d ON d.id = a.destination_id$join
-         WHERE " . implode(' AND ', $where) . '
-         ORDER BY a.featured DESC, a.hidden_gem DESC, a.name',
+         FROM $from
+         ORDER BY a.featured DESC, a.hidden_gem DESC, a.name, a.id$limit",
         $params
     )->fetchAll();
 
@@ -141,12 +145,12 @@ function find_attractions(array $f = [], bool $includeHidden = false): array
 
 // Visitors only see listings that an admin approved. Pass $includeAll for
 // the admin area and for a provider's own listings.
-function find_stays(array $f = [], bool $includeAll = false): array
+function find_stays(array $f = [], bool $includeAll = false, ?array &$paging = null): array
 {
     $where = $includeAll ? ['1 = 1'] : ["s.published = 1 AND s.status = 'APPROVED' AND d.published = 1"];
     $params = [];
     $equals = ['id' => 's.id', 'slug' => 's.slug', 'destinationId' => 's.destination_id',
-               'providerId' => 's.provider_id', 'type' => 's.type', 'status' => 's.status'];
+               'providerId' => 's.provider_id', 'type' => 's.type', 'status' => 's.status', 'region' => 'd.region'];
     foreach ($equals as $key => $column) {
         if (($f[$key] ?? '') !== '') {
             $where[] = "$column = ?";
@@ -168,13 +172,14 @@ function find_stays(array $f = [], bool $includeAll = false): array
         array_push($params, like($f['q']), like($f['q']));
     }
     $order = ($f['sort'] ?? '') === 'price_desc' ? 'DESC' : 'ASC';
+    $from = 'accommodations s JOIN destinations d ON d.id = s.destination_id WHERE ' . implode(' AND ', $where);
+    $limit = limit_sql($paging, $from, $params);
 
     $rows = query(
         "SELECT s.*, d.name AS destination_name, d.slug AS destination_slug, d.region,
             (SELECT GROUP_CONCAT(m.name ORDER BY m.id) FROM accommodation_amenities x
                 JOIN amenities m ON m.id = x.amenity_id WHERE x.accommodation_id = s.id) AS amenities
-         FROM accommodations s JOIN destinations d ON d.id = s.destination_id
-         WHERE " . implode(' AND ', $where) . " ORDER BY s.price_per_night $order, s.name",
+         FROM $from ORDER BY s.price_per_night $order, s.name, s.id$limit",
         $params
     )->fetchAll();
 
@@ -183,6 +188,8 @@ function find_stays(array $f = [], bool $includeAll = false): array
         $r['lat'] = to_float($r['lat']);
         $r['lng'] = to_float($r['lng']);
         $r['amenities'] = split_list($r['amenities']);
+        // 1 = the picture shows the area, 0 = it shows the property itself
+        $r['is_area_photo'] = $r['image_kind'] === 'PROPERTY_PHOTO' ? 0 : 1;
     }
     return $rows;
 }

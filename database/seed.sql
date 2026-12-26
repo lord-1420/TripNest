@@ -1,6 +1,8 @@
--- TripNest demo data, taken from the frontend team's js/data.js.
+-- TripNest demo data, for local use only. On a real website import
+-- seed-production.sql instead: it has no accounts with a known password.
 -- Import after schema.sql, once, into empty tables.
 -- Every demo account uses the password: tripnest123
+-- After changing the places here, make the same change in seed-production.sql.
 SET NAMES utf8mb4;
 START TRANSACTION;
 
@@ -436,13 +438,13 @@ INSERT INTO trips (id, user_id, name, destination_id, start_date, end_date, trav
 (1, 3, 'Coast & Castles', 2, '2026-12-12', '2026-12-15', 2, 'A long weekend for the castles and the canopy walk. Hoping to get to Elmina one afternoon.', '2026-11-23 06:14:57'),
 (2, 3, 'Volta Hills Weekend', 10, '2027-01-16', '2027-01-18', 3, 'Waterfalls and the mountain village. Pack for rain.', '2026-11-23 06:14:57');
 
-INSERT INTO itinerary_entries (id, trip_id, entry_date, start_time, title, attraction_id, notes, estimated_cost, sort) VALUES
-(1, 1, '2026-12-12', '15:00', 'Arrive and walk the old town', NULL, 'Check in, then a slow loop between the castle and the market to get bearings.', 60, 0),
-(2, 1, '2026-12-13', '08:30', 'Cape Coast Castle tour', 1, 'Guided tour, then time on our own in the courtyard.', 120, 1),
-(3, 1, '2026-12-13', '14:00', 'Elmina harbour at golden hour', 2, 'Drive over after lunch. Fish by the harbour if the boats are in.', 180, 2),
-(4, 1, '2026-12-14', '07:00', 'Kakum canopy walkway', 3, 'Early start to beat the heat and the coaches.', 150, 3),
-(5, 2, '2027-01-16', '13:00', 'Travel to Wli via Hohoe', NULL, 'Shared taxi from Hohoe. Leave bags and walk to the lower falls before dark.', 220, 0),
-(6, 2, '2027-01-17', '08:00', 'Agumatsa falls walk', 5, 'Lower falls in the morning, swim if the water is calm.', 80, 1);
+INSERT INTO itinerary_entries (id, trip_id, entry_date, start_time, title, category, attraction_id, notes, estimated_cost, sort) VALUES
+(1, 1, '2026-12-12', '15:00', 'Arrive and walk the old town', 'ACTIVITIES', NULL, 'Check in, then a slow loop between the castle and the market to get bearings.', 60, 0),
+(2, 1, '2026-12-13', '08:30', 'Cape Coast Castle tour', 'ACTIVITIES', 1, 'Guided tour, then time on our own in the courtyard.', 120, 1),
+(3, 1, '2026-12-13', '14:00', 'Elmina harbour at golden hour', 'ACTIVITIES', 2, 'Drive over after lunch. Fish by the harbour if the boats are in.', 180, 2),
+(4, 1, '2026-12-14', '07:00', 'Kakum canopy walkway', 'ACTIVITIES', 3, 'Early start to beat the heat and the coaches.', 150, 3),
+(5, 2, '2027-01-16', '13:00', 'Travel to Wli via Hohoe', 'TRANSPORT', NULL, 'Shared taxi from Hohoe. Leave bags and walk to the lower falls before dark.', 220, 0),
+(6, 2, '2027-01-17', '08:00', 'Agumatsa falls walk', 'ACTIVITIES', 5, 'Lower falls in the morning, swim if the water is calm.', 80, 1);
 
 INSERT INTO budget_entries (id, trip_id, category, label, amount, notes) VALUES
 (1, 1, 'ACCOMMODATION', 'Guesthouse, 3 nights', 1020, 'GH₵ 340 per night, two people'),

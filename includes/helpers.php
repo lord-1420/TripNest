@@ -23,14 +23,15 @@ function require_method(string $method): void
     }
 }
 
-// Reads the JSON body of a POST request. Insisting on JSON also stops
-// forms on other websites from acting as a signed-in user (CSRF).
+// Reads the JSON body of a POST request. Insisting on JSON and on the token
+// stops other websites from acting as a signed-in user (CSRF).
 function body(): array
 {
     require_method('POST');
     if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) {
         fail('Send the data as JSON (Content-Type: application/json).', 415);
     }
+    check_csrf_token();
     $data = json_decode(file_get_contents('php://input'), true);
     if (!is_array($data)) {
         fail('The request body is not valid JSON.', 400);
@@ -42,6 +43,9 @@ function body(): array
 function text(array $in, string $key, int $max = 255): string
 {
     $value = $in[$key] ?? '';
+    if (is_bool($value)) { // PHP turns false into '', which would look like "not sent"
+        $value = $value ? '1' : '0';
+    }
     if (!is_scalar($value) || !mb_check_encoding((string) $value, 'UTF-8')) {
         fail("$key must be text.");
     }
@@ -139,7 +143,20 @@ function email(array $in, string $key): ?string
 function list_of(array $in, string $key): array
 {
     $value = $in[$key] ?? [];
-    return is_array($value) ? array_values($value) : fail("$key must be a list.");
+    if (!is_array($value) || count($value) > 100) {
+        fail("$key must be a list of 100 items or fewer.");
+    }
+    return array_values($value);
+}
+
+// Pictures are our own files or https links, so no javascript: links get in.
+function image_path(array $in, string $key): ?string
+{
+    $value = text_or_null($in, $key);
+    if ($value !== null && !preg_match('#^(assets/|https://)[^\s"\'<>\\\\]+$#D', $value)) {
+        fail("$key must start with assets/ or https:// and have no spaces or quotes.");
+    }
+    return $value;
 }
 
 // Turns "Osu Garden Lodge" into "osu-garden-lodge", adding -2, -3... if taken.
@@ -158,4 +175,34 @@ function unique_slug(string $table, string $name): string
 function like(string $q): string
 {
     return '%' . addcslashes($q, '\\%_') . '%';
+}
+
+// ---- Pages of a long list
+// Returns null when the address has no ?page=, and then the whole list is sent.
+function read_paging(): ?array
+{
+    if (text($_GET, 'page', 20) === '') {
+        return null;
+    }
+    return ['page' => whole_number($_GET, 'page', 1, 1000000, 1), 'perPage' => whole_number($_GET, 'perPage', 1, 50, 12)];
+}
+
+// Counts the matching rows, adds the totals to $paging and returns the LIMIT
+// part of the query. $from is SQL from our own code; its values are in $params.
+function limit_sql(?array &$paging, string $from, array $params = []): string
+{
+    if ($paging === null) {
+        return '';
+    }
+    $total = (int) query("SELECT COUNT(*) FROM $from", $params)->fetchColumn();
+    $paging += ['total' => $total, 'pages' => (int) ceil($total / $paging['perPage'])];
+    return " LIMIT {$paging['perPage']} OFFSET " . ($paging['page'] - 1) * $paging['perPage'];
+}
+
+// Runs one of the find_ functions and sends its rows under the name $key.
+function send_list(string $key, callable $find, array $filters = [], bool $includeHidden = false): never
+{
+    $paging = read_paging();
+    $rows = $find($filters, $includeHidden, $paging);
+    send([$key => $rows] + ($paging ? ['pagination' => $paging] : []));
 }

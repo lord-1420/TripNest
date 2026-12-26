@@ -9,7 +9,7 @@ if ($slug !== '') {
     send(['destination' => $found[0] ?? fail('Destination not found.', 404)]);
 }
 
-send(['destinations' => find_destinations([
+send_list('destinations', 'find_destinations', [
     'q' => text($_GET, 'q', 100),
     'country' => text($_GET, 'country', 80),
     'region' => text($_GET, 'region', 80),
@@ -17,4 +17,4 @@ send(['destinations' => find_destinations([
     'month' => whole_number($_GET, 'month', 1, 12, 0),
     'featured' => text($_GET, 'featured') === '1',
     'sort' => choice($_GET, 'sort', ['az', 'region', 'featured'], 'featured'),
-])]);
+]);

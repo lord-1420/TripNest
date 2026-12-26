@@ -1,2 +1,78 @@
-# Never serve the Git history to visitors
-RedirectMatch 404 (?i)/\.git
+# TripNest settings for Apache 2.4 (XAMPP, shared hosting and the Docker image).
+# Works at the root of a domain and in a subfolder such as /TripNest/.
+# Needs "AllowOverride All" and mod_rewrite; XAMPP has both.
+
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Finds the folder the site is in, so nothing has to be changed after moving it.
+  # TN_BASE is empty at the root of a domain and "TripNest/" in a subfolder.
+  RewriteCond $0#%{REQUEST_URI} ^([^#]*)#/(.*)\1$
+  RewriteRule ^.*$ - [E=TN_BASE:%2]
+
+  # On a live site with an HTTPS certificate, remove the # from these two lines:
+  # RewriteCond %{HTTPS} !=on
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+  # Behind a proxy or load balancer use this condition instead of the first line:
+  # RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+
+  # Files that visitors never need: answer "not found".
+  # Dotfiles such as .git and .env (.well-known is used by HTTPS certificates)
+  RewriteRule (^|/)\.(?!well-known(/|$)) - [R=404,L]
+  RewriteRule ^(config|includes|database|tests|docs)(/|$) - [NC,R=404,L]
+  RewriteRule (^|/)(Dockerfile|docker-compose\.yml|[^/]+\.(md|sql|log|ini|bak|zip))$ - [NC,R=404,L]
+
+  # 404.html uses relative links. For a missing address inside a folder (such as
+  # /a/b) go to a missing address at the top first, so its styles and links work.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond $1 !^(api|assets|css|js|\.well-known)/ [NC]
+  RewriteRule ^(.+/.*)$ /%{ENV:TN_BASE}not-found [R=302,L,QSD]
+
+  ErrorDocument 404 /%{reqenv:TN_BASE}404.html
+</IfModule>
+
+# Without mod_rewrite, at least keep private files private
+<IfModule !mod_rewrite.c>
+  RedirectMatch 404 (?i)/\.(?!well-known)
+  RedirectMatch 404 (?i)/(config|includes|database|tests|docs)(/|$)
+  RedirectMatch 404 (?i)(/Dockerfile|/docker-compose\.yml|\.(md|sql|log|ini|bak|zip))$
+</IfModule>
+
+<IfModule mod_headers.c>
+  # What the pages may load. Everything comes from this site, except:
+  # - photos that providers and admins add with an https:// address
+  # - map pictures from OpenStreetMap (2D) and Esri (3D)
+  # Inline styles are used in the pages; inline scripts are not, so they stay blocked.
+  # The API also sends two of these itself: remove its copies, so none is sent twice.
+  Header onsuccess unset Content-Security-Policy
+  Header onsuccess unset X-Frame-Options
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://server.arcgisonline.com https://services.arcgisonline.com https://s3.amazonaws.com/elevation-tiles-prod/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header set X-Content-Type-Options "nosniff"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+
+  # Once HTTPS works on every page of the live site, remove the #:
+  # Header always set Strict-Transport-Security "max-age=31536000"
+
+  # Photos, videos and fonts are kept for 30 days
+  <FilesMatch "\.(jpe?g|png|webp|svg|mp4|woff2)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  # Pages, styles and scripts: the browser asks each time whether they changed
+  <FilesMatch "\.(html|css|js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# Send text files compressed
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>
+AddType font/woff2 .woff2

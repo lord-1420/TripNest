@@ -7,15 +7,6 @@ $in = $isGet ? [] : body();
 $admin = require_role('ADMIN');
 $action = $_GET['action'] ?? '';
 
-function image_path(array $in, string $key): ?string
-{
-    $value = text_or_null($in, $key);
-    if ($value !== null && !preg_match('#^(assets/|https://)#', $value)) {
-        fail("$key must start with assets/ or https://");
-    }
-    return $value;
-}
-
 // Replaces the categories linked to a destination or attraction.
 function save_categories(string $table, string $column, int $id, array $slugs): void
 {
@@ -102,14 +93,17 @@ if ($isGet) {
                     (SELECT COUNT(*) FROM saved_places) AS savedPlaces"
             )->fetch()]);
         case 'users':
-            send(['users' => query('SELECT id, name, email, role, is_active, created_at FROM users ORDER BY id')->fetchAll()]);
+            send_list('users', function (array $f, bool $all, ?array &$paging): array {
+                $limit = limit_sql($paging, 'users');
+                return query("SELECT id, name, email, role, is_active, created_at FROM users ORDER BY id$limit")->fetchAll();
+            });
         case 'destinations':
-            send(['destinations' => find_destinations([], true)]);
+            send_list('destinations', 'find_destinations', [], true);
         case 'attractions':
-            send(['attractions' => find_attractions([], true)]);
+            send_list('attractions', 'find_attractions', [], true);
         case 'accommodations':
             $status = choice($_GET, 'status', ['PENDING', 'APPROVED', 'REJECTED'], '');
-            send(['accommodations' => find_stays(['status' => $status], true)]);
+            send_list('accommodations', 'find_stays', ['status' => $status], true);
         default:
             fail('Unknown action.', 404);
     }
@@ -187,7 +181,7 @@ switch ($action) {
     case 'delete_destination':
         $id = need_id($in);
         if (query('SELECT 1 FROM accommodations WHERE destination_id = ? LIMIT 1', [$id])->fetch()) {
-            fail('This destination still has accommodation listings. Unpublish it instead.', 409);
+            fail('This destination still has accommodation listings. Hide it instead.', 409);
         }
         query('DELETE FROM destinations WHERE id = ?', [$id])->rowCount() ? send() : fail('Destination not found.', 404);
 
@@ -205,9 +199,15 @@ switch ($action) {
         if ($status === 'TOGGLE_PUBLISH') {
             query('UPDATE accommodations SET published = 1 - published WHERE id = ?', [$id]);
         } elseif ($status === 'APPROVED') {
-            query("UPDATE accommodations SET status = 'APPROVED', published = 1 WHERE id = ?", [$id]);
+            // VERIFIED takes away the "Sample listing" label of the starter data
+            query("UPDATE accommodations SET status = 'APPROVED', published = 1, reviewer_note = NULL,
+                       content_status = 'VERIFIED' WHERE id = ?", [$id]);
         } else {
-            query('UPDATE accommodations SET status = ? WHERE id = ?', [$status, $id]);
+            $note = null;
+            if ($status === 'REJECTED') {
+                $note = text_or_null($in, 'note', 500) ?? fail('Write a note telling the provider why it was rejected.');
+            }
+            query('UPDATE accommodations SET status = ?, reviewer_note = ? WHERE id = ?', [$status, $note, $id]);
         }
         send(['accommodation' => find_stays(['id' => $id], true)[0]]);
 
@@ -222,6 +222,18 @@ switch ($action) {
         }
         query('UPDATE users SET is_active = ? WHERE id = ?', [$active, $id]);
         send();
+
+    case 'set_user_role':
+        $id = need_id($in);
+        $role = choice($in, 'role', ['TRAVELLER', 'PROVIDER', 'ADMIN'], '') ?: fail('role is required.');
+        if ($id === $admin['id']) { // so there is always at least one admin
+            fail('You cannot change your own role.');
+        }
+        if (!query('SELECT 1 FROM users WHERE id = ?', [$id])->fetch()) {
+            fail('User not found.', 404);
+        }
+        query('UPDATE users SET role = ? WHERE id = ?', [$role, $id]);
+        send(['user' => query('SELECT id, name, email, role, is_active, created_at FROM users WHERE id = ?', [$id])->fetch()]);
 
     case 'save_guide_item':
         $id = id_or_null($in, 'id');
