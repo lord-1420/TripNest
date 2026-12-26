@@ -1,0 +1,2 @@
+# Never serve the Git history to visitors
+RedirectMatch 404 (?i)/\.git
